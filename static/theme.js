@@ -1,10 +1,14 @@
 /**
  * CA FirmHub — Day / Night theme (module-wide)
  * Designed & Built by Harsh Pala
+ * Single toggle only; works on firm app + Super Admin.
  */
 (function () {
+  if (window.__cfhThemeInit) return;
+  window.__cfhThemeInit = true;
+
   var KEY = 'cfh-theme';
-  // Inject stylesheet once
+
   if (!document.getElementById('cfh-theme-css')) {
     var link = document.createElement('link');
     link.id = 'cfh-theme-css';
@@ -54,10 +58,30 @@
     set(get() === 'dark' ? 'light' : 'dark');
   }
 
+  function isVisible(el) {
+    if (!el) return false;
+    var st = window.getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
+    return el.offsetParent !== null || st.position === 'fixed';
+  }
+
+  function dedupe() {
+    var all = document.querySelectorAll('#cfh-theme-btn, #cfh-theme-float, button.cfh-theme-btn');
+    if (all.length <= 1) return;
+    var keep = document.getElementById('cfh-theme-btn') || all[0];
+    all.forEach(function (b) {
+      if (b !== keep) b.remove();
+    });
+  }
+
   function ensureHeaderBtn() {
-    var host = document.querySelector('.ph-right');
+    var host = document.querySelector('.ph-right') || document.querySelector('.topbar-right');
     if (!host) return;
-    if (document.getElementById('cfh-theme-btn')) {
+    dedupe();
+    var existing = document.getElementById('cfh-theme-btn');
+    if (existing) {
+      var fl = document.getElementById('cfh-theme-float');
+      if (fl) fl.remove();
       paintButtons(get());
       return;
     }
@@ -66,44 +90,54 @@
     btn.id = 'cfh-theme-btn';
     btn.className = 'cfh-theme-btn';
     btn.addEventListener('click', toggle);
-    var pa = document.getElementById('pa');
-    if (pa && pa.parentNode === host) host.insertBefore(btn, pa);
-    else host.insertBefore(btn, host.firstChild);
+    host.appendChild(btn);
     paintButtons(get());
   }
 
-  function ensureLoginBtn() {
-    if (document.getElementById('cfh-theme-float')) return;
+  function ensureGateBtn() {
     var sub = document.getElementById('sub-screen');
     var login = document.getElementById('login-screen') || document.getElementById('lg-screen');
-    if (!sub && !login) return;
+    var gate = document.getElementById('gate');
+    var showFloat = isVisible(sub) || isVisible(login) || isVisible(gate);
+    var fl = document.getElementById('cfh-theme-float');
+    if (!showFloat) {
+      if (fl) fl.remove();
+      return;
+    }
+    if (document.querySelector('.ph-right') || document.querySelector('.topbar-right')) {
+      if (fl) fl.remove();
+      return;
+    }
+    if (fl) {
+      paintButtons(get());
+      return;
+    }
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'cfh-theme-float';
     btn.className = 'cfh-theme-btn';
-    btn.style.cssText = 'position:fixed;top:16px;right:16px;z-index:9999;width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);color:var(--icai-navy);cursor:pointer;box-shadow:var(--sh-md)';
+    btn.style.cssText = 'position:fixed;top:16px;right:16px;z-index:9999;width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);color:var(--icai-navy,var(--navy,#5B9BD5));cursor:pointer;box-shadow:var(--sh-md)';
     btn.addEventListener('click', toggle);
     document.body.appendChild(btn);
     paintButtons(get());
   }
 
   set(get());
+
   function boot() {
     ensureHeaderBtn();
-    ensureLoginBtn();
-    var btn = document.getElementById('cfh-theme-btn');
-    if (btn && !btn._cfhBound) {
-      btn.addEventListener('click', toggle);
-      btn._cfhBound = true;
-    }
+    ensureGateBtn();
+    dedupe();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
   var obs = new MutationObserver(function () {
-    if (!document.getElementById('cfh-theme-btn')) ensureHeaderBtn();
+    ensureHeaderBtn();
+    ensureGateBtn();
+    dedupe();
   });
-  try { obs.observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  try { obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
 
   window.cfhTheme = { get: get, set: set, toggle: toggle };
 })();
