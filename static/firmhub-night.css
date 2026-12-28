@@ -1,0 +1,76 @@
+/* CA FirmHub — firmhub night bridge | Designed & Built by Harsh Pala */
+.sub-box input,
+.login-box input {
+  background: var(--surface) !important;
+}
+
+/* Night mode overrides (pair with data-theme + theme.css) */
+html[data-theme="dark"] {
+  --icai-navy:    #7EB6E8;
+  --icai-navy-d:  #070E1A;
+  --icai-navy-m:  #3A7AB8;
+  --icai-navy-l:  #5B9BD5;
+  --icai-gold:    #E0B84A;
+  --icai-gold-l:  #F0D078;
+  --icai-gold-xl: #3d3420;
+  --bg:       #0A0F18;
+  --bg2:      #0F1624;
+  --surface:  #141C2C;
+  --surface2: #1A2438;
+  --border:   #2C3A52;
+  --border-l: #243047;
+  --text:     #E8EEF5;
+  --text2:    #A8B8CC;
+  --text3:    #7A8BA3;
+  --sh: 0 1px 3px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.4);
+  --sh-md: 0 6px 20px rgba(0,0,0,.5);
+  --sh-lg: 0 16px 48px rgba(0,0,0,.55);
+}
+html[data-theme="dark"] body {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .sub-box,
+html[data-theme="dark"] .login-box,
+html[data-theme="dark"] .card {
+  background: var(--surface) !important;
+  border-color: var(--border-l) !important;
+}
+html[data-theme="dark"] .sub-box h2,
+html[data-theme="dark"] .login-box h2,
+html[data-theme="dark"] #pt,
+html[data-theme="dark"] .card-h {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .sub-box input,
+html[data-theme="dark"] .login-box input,
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: var(--surface2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .tb,
+html[data-theme="dark"] header.top,
+html[data-theme="dark"] .ph {
+  background: var(--surface) !important;
+  border-bottom-color: var(--border-l) !important;
+}
+html[data-theme="dark"] .dt thead th {
+  background: var(--surface2) !important;
+  color: var(--text2) !important;
+}
+html[data-theme="dark"] .btn-o {
+  background: var(--surface2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+html[data-theme="dark"] .btn-p {
+  background: var(--icai-navy-m) !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] .btn-g {
+  color: #0a1628 !important;
+}
