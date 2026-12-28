@@ -1,24 +1,56 @@
 """CA FirmHub emergency loader — restores last known-good bootstrap, then adds MRL routes.
 Designed & Built by Harsh Pala.
 """
-from pathlib import Path as _Path
-
-# Rebuild static/index.html from restore chunks if it was truncated
-try:
-    _idx = _Path(__file__).resolve().parent / "static" / "index.html"
-    _parts = sorted((_Path(__file__).resolve().parent / "static" / "_index_restore").glob("part_*.txt"))
-    if _parts and ((not _idx.exists()) or _idx.stat().st_size < 5000):
-        _idx.write_text("".join(p.read_text(encoding="utf-8") for p in _parts), encoding="utf-8")
-        print("[CA FirmHub] Restored static/index.html from", len(_parts), "chunks (", _idx.stat().st_size, "bytes)")
-except Exception as _idx_err:
-    print("[CA FirmHub] index restore:", _idx_err)
-
-
-"""CA FirmHub emergency loader — restores last known-good bootstrap, then adds MRL routes.
-Designed & Built by Harsh Pala.
-"""
 import urllib.request
 from pathlib import Path
+
+# If index.html was accidentally truncated, pull last known-good copy + light theme fixes
+try:
+    _idx = Path(__file__).resolve().parent / "static" / "index.html"
+    if (not _idx.exists()) or _idx.stat().st_size < 5000:
+        _url = (
+            "https://raw.githubusercontent.com/harshpala0/cafh/"
+            "10e7a080762a39a3d52393f741adfd0e34de6214/static/index.html"
+        )
+        print("[CA FirmHub] Restoring static/index.html from", _url)
+        with urllib.request.urlopen(_url, timeout=90) as _r:
+            _html = _r.read().decode("utf-8")
+        # Theme-aware engagement status bars
+        _html = _html.replace(
+            "{key:'pending',label:'Pending',color:'#2563EB',bg:'#EFF6FF'}",
+            "{key:'pending',label:'Pending',color:'var(--bkt-pen-fg,#2563EB)',bg:'var(--bkt-pen-bg,#EFF6FF)'}",
+        )
+        _html = _html.replace(
+            "{key:'overdue',label:'Overdue',color:'#DC2626',bg:'#FEF2F2'}",
+            "{key:'overdue',label:'Overdue',color:'var(--bkt-ov-fg,#DC2626)',bg:'var(--bkt-ov-bg,#FEF2F2)'}",
+        )
+        _html = _html.replace(
+            "{key:'completed',label:'Completed',color:'#059669',bg:'#ECFDF5'}",
+            "{key:'completed',label:'Completed',color:'var(--bkt-comp-fg,#059669)',bg:'var(--bkt-comp-bg,#ECFDF5)'}",
+        )
+        _html = _html.replace(
+            "{key:'on_hold',label:'On Hold',color:'#D97706',bg:'#FFFBEB'}",
+            "{key:'on_hold',label:'On Hold',color:'var(--bkt-hold-fg,#D97706)',bg:'var(--bkt-hold-bg,#FFFBEB)'}",
+        )
+        _html = _html.replace(
+            "background:rgba(0,0,0,0.06)",
+            "background:var(--bkt-track,rgba(0,0,0,0.06))",
+            1,
+        )
+        _html = _html.replace(
+            ".nav-sec{font-size:10px;font-weight:600;color:rgba(255,255,255,.28);",
+            ".nav-sec{font-size:10px;font-weight:600;color:rgba(255,255,255,.42);",
+            1,
+        )
+        _html = _html.replace(
+            ".ni{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r);color:rgba(255,255,255,.55);",
+            ".ni{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r);color:rgba(255,255,255,.72);",
+            1,
+        )
+        _idx.write_text(_html, encoding="utf-8")
+        print("[CA FirmHub] index.html restored:", _idx.stat().st_size, "bytes")
+except Exception as _idx_err:
+    print("[CA FirmHub] index restore:", _idx_err)
 
 _RESTORE = (
     "https://raw.githubusercontent.com/harshpala0/cafh/"
