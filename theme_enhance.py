@@ -1,6 +1,6 @@
 """
 CA FirmHub — Day / Night theme (module-wide).
-Injects theme CSS/JS into the main SPA shell without rewriting index.html.
+Injects theme CSS/JS into firm app + Super Admin shells.
 Designed & Built by Harsh Pala.
 """
 from pathlib import Path
@@ -24,12 +24,10 @@ def _inject(html: str) -> str:
     """Inject only at the real document head/body ends — never inside JS template strings."""
     if not html:
         return html
-    # First </head> in the first 80KB is the real document head
     if 'id="cfh-theme-css"' not in html:
         idx = html.find('</head>')
         if 0 <= idx < 80000:
             html = html[:idx] + _INJECT_HEAD + html[idx:]
-    # Final </body> must sit near the true end of the file
     last_body = html.rfind('</body>')
     if last_body >= max(0, len(html) - 800):
         near = html[max(0, last_body - 300):last_body]
@@ -38,26 +36,8 @@ def _inject(html: str) -> str:
     return html
 
 
-def register_theme_enhance(app, helpers=None):
-    """Wrap the root HTML response to inject day/night theme assets."""
-
-    endpoint = None
-    for r in app.url_map.iter_rules():
-        if r.rule == '/' and 'GET' in (r.methods or set()):
-            endpoint = r.endpoint
-            break
-
-    view = app.view_functions.get(endpoint) if endpoint else None
-    if not view:
-        @app.route('/')
-        def cfh_themed_index():
-            path = Path(__file__).resolve().parent / 'static' / 'index.html'
-            html = path.read_text(encoding='utf-8', errors='replace') if path.exists() else '<html><body>CA FirmHub</body></html>'
-            return Response(_inject(html), mimetype='text/html')
-        print('[CA FirmHub] Day/Night theme enhance registered (direct /)')
-        return
-
-    def themed_index(*args, **kwargs):
+def _wrap_view(view):
+    def themed(*args, **kwargs):
         resp = view(*args, **kwargs)
         try:
             if isinstance(resp, Response):
@@ -76,6 +56,31 @@ def register_theme_enhance(app, helpers=None):
             print('[CA FirmHub] theme inject skip:', ex)
             return resp
         return resp
+    return themed
 
-    app.view_functions[endpoint] = themed_index
-    print('[CA FirmHub] Day/Night theme enhance registered on', endpoint)
+
+def register_theme_enhance(app, helpers=None):
+    """Wrap firm home + Super Admin HTML responses."""
+    wrapped = set()
+
+    for rule in list(app.url_map.iter_rules()):
+        if rule.rule in ('/', '/superadmin') and 'GET' in (rule.methods or set()):
+            ep = rule.endpoint
+            view = app.view_functions.get(ep)
+            if view and ep not in wrapped:
+                app.view_functions[ep] = _wrap_view(view)
+                wrapped.add(ep)
+                print('[CA FirmHub] Day/Night theme enhance registered on', ep)
+
+    if '/' not in [r.rule for r in app.url_map.iter_rules() if 'GET' in (r.methods or set())]:
+        @app.route('/')
+        def cfh_themed_index():
+            path = Path(__file__).resolve().parent / 'static' / 'index.html'
+            html = path.read_text(encoding='utf-8', errors='replace') if path.exists() else '<html><body>CA FirmHub</body></html>'
+            return Response(_inject(html), mimetype='text/html')
+        print('[CA FirmHub] Day/Night theme enhance registered (direct /)')
+
+    sa = app.view_functions.get('superadmin_page')
+    if sa and 'superadmin_page' not in wrapped:
+        app.view_functions['superadmin_page'] = _wrap_view(sa)
+        print('[CA FirmHub] Day/Night theme enhance registered on superadmin_page')
