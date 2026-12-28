@@ -9,13 +9,16 @@
 
   var KEY = 'cfh-theme';
 
-  if (!document.getElementById('cfh-theme-css')) {
+  function ensureCss(id, href) {
+    if (document.getElementById(id)) return;
     var link = document.createElement('link');
-    link.id = 'cfh-theme-css';
+    link.id = id;
     link.rel = 'stylesheet';
-    link.href = '/static/theme.css';
+    link.href = href;
     document.head.appendChild(link);
   }
+  ensureCss('cfh-theme-css', '/static/theme.css');
+  ensureCss('cfh-firmhub-night-css', '/static/firmhub-night.css');
 
   function get() {
     try {
