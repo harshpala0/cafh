@@ -1,13 +1,14 @@
 /**
  * CA FirmHub — Day / Night theme (module-wide)
  * Designed & Built by Harsh Pala
- * Single toggle only; works on firm app + Super Admin.
+ * Single toggle; safe (no observer loops).
  */
 (function () {
   if (window.__cfhThemeInit) return;
   window.__cfhThemeInit = true;
 
   var KEY = 'cfh-theme';
+  var busy = false;
 
   function ensureCss(id, href) {
     if (document.getElementById(id)) return;
@@ -49,11 +50,15 @@
   }
 
   function paintButtons(theme) {
-    document.querySelectorAll('#cfh-theme-btn, .cfh-theme-btn, #cfh-theme-float').forEach(function (btn) {
-      var dark = theme === 'dark';
-      btn.innerHTML = dark ? sunSvg() : moonSvg();
-      btn.title = dark ? 'Switch to Day mode' : 'Switch to Night mode';
-      btn.setAttribute('aria-label', btn.title);
+    var dark = theme === 'dark';
+    var html = dark ? sunSvg() : moonSvg();
+    var title = dark ? 'Switch to Day mode' : 'Switch to Night mode';
+    document.querySelectorAll('#cfh-theme-btn, #cfh-theme-float').forEach(function (btn) {
+      if (btn.getAttribute('data-theme-icon') === theme) return;
+      btn.setAttribute('data-theme-icon', theme);
+      btn.innerHTML = html;
+      btn.title = title;
+      btn.setAttribute('aria-label', title);
     });
   }
 
@@ -63,30 +68,19 @@
 
   function isVisible(el) {
     if (!el) return false;
+    if (el.style && el.style.display === 'none') return false;
     var st = window.getComputedStyle(el);
-    if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
-    return el.offsetParent !== null || st.position === 'fixed';
-  }
-
-  function dedupe() {
-    var all = document.querySelectorAll('#cfh-theme-btn, #cfh-theme-float, button.cfh-theme-btn');
-    if (all.length <= 1) return;
-    var keep = document.getElementById('cfh-theme-btn') || all[0];
-    all.forEach(function (b) {
-      if (b !== keep) b.remove();
-    });
+    return st.display !== 'none' && st.visibility !== 'hidden';
   }
 
   function ensureHeaderBtn() {
     var host = document.querySelector('.ph-right') || document.querySelector('.topbar-right');
-    if (!host) return;
-    dedupe();
+    if (!host) return false;
     var existing = document.getElementById('cfh-theme-btn');
     if (existing) {
       var fl = document.getElementById('cfh-theme-float');
       if (fl) fl.remove();
-      paintButtons(get());
-      return;
+      return true;
     }
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -95,9 +89,15 @@
     btn.addEventListener('click', toggle);
     host.appendChild(btn);
     paintButtons(get());
+    return true;
   }
 
   function ensureGateBtn() {
+    if (document.getElementById('cfh-theme-btn')) {
+      var old = document.getElementById('cfh-theme-float');
+      if (old) old.remove();
+      return;
+    }
     var sub = document.getElementById('sub-screen');
     var login = document.getElementById('login-screen') || document.getElementById('lg-screen');
     var gate = document.getElementById('gate');
@@ -107,14 +107,7 @@
       if (fl) fl.remove();
       return;
     }
-    if (document.querySelector('.ph-right') || document.querySelector('.topbar-right')) {
-      if (fl) fl.remove();
-      return;
-    }
-    if (fl) {
-      paintButtons(get());
-      return;
-    }
+    if (fl) return;
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'cfh-theme-float';
@@ -125,22 +118,38 @@
     paintButtons(get());
   }
 
+  function sync() {
+    if (busy) return;
+    busy = true;
+    try {
+      ensureHeaderBtn();
+      ensureGateBtn();
+    } finally {
+      busy = false;
+    }
+  }
+
   set(get());
 
   function boot() {
-    ensureHeaderBtn();
-    ensureGateBtn();
-    dedupe();
+    sync();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  var obs = new MutationObserver(function () {
-    ensureHeaderBtn();
-    ensureGateBtn();
-    dedupe();
-  });
-  try { obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
+  // Light polling instead of MutationObserver (avoids freezes on SPA swaps)
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries += 1;
+    sync();
+    if (document.getElementById('cfh-theme-btn') || tries > 40) {
+      clearInterval(timer);
+    }
+  }, 500);
 
-  window.cfhTheme = { get: get, set: set, toggle: toggle };
+  // One more pass when SPA may have swapped the header
+  setTimeout(sync, 1500);
+  setTimeout(sync, 4000);
+
+  window.cfhTheme = { get: get, set: set, toggle: toggle, sync: sync };
 })();
