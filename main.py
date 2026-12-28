@@ -1,6 +1,22 @@
 """CA FirmHub emergency loader — restores last known-good bootstrap, then adds MRL routes.
 Designed & Built by Harsh Pala.
 """
+from pathlib import Path as _Path
+
+# Rebuild static/index.html from restore chunks if it was truncated
+try:
+    _idx = _Path(__file__).resolve().parent / "static" / "index.html"
+    _parts = sorted((_Path(__file__).resolve().parent / "static" / "_index_restore").glob("part_*.txt"))
+    if _parts and ((not _idx.exists()) or _idx.stat().st_size < 5000):
+        _idx.write_text("".join(p.read_text(encoding="utf-8") for p in _parts), encoding="utf-8")
+        print("[CA FirmHub] Restored static/index.html from", len(_parts), "chunks (", _idx.stat().st_size, "bytes)")
+except Exception as _idx_err:
+    print("[CA FirmHub] index restore:", _idx_err)
+
+
+"""CA FirmHub emergency loader — restores last known-good bootstrap, then adds MRL routes.
+Designed & Built by Harsh Pala.
+"""
 import urllib.request
 from pathlib import Path
 
